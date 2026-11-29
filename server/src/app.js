@@ -4,7 +4,6 @@ import { config } from './config/env.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
 import imagekitRoutes from './modules/imagekit/imagekit.routes.js'
 import paymentsRoutes from './modules/payments/payments.routes.js'
-import trainersRoutes from './modules/trainers/trainers.routes.js'
 import usersRoutes from './modules/users/users.routes.js'
 
 export function createApp() {
@@ -24,7 +23,6 @@ export function createApp() {
   app.use('/', imagekitRoutes) //            GET  /auth
   app.use('/razorpay', paymentsRoutes) //    POST /razorpay/order | /verify | /webhook
   app.use('/admin/users', usersRoutes) //    POST|DELETE /admin/users/:uid/trainer  (admins only)
-  app.use('/admin/trainers', trainersRoutes) // POST /admin/trainers/:id/account  (admins only)
 
   app.use(notFound)
   app.use(errorHandler)
