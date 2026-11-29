@@ -7,12 +7,14 @@ import { createRazorpayOrder, fetchRazorpayOrder } from './razorpay.client.js'
 
 const DAY_MS = 86_400_000
 
-export async function createOrder({ uid, planId }) {
+// `emailVerified` comes from the caller's ID token, so it can't be faked from the browser.
+export async function createOrder({ uid, emailVerified, planId }) {
   const { db } = getFirebase()
 
   const user = await db.collection('users').doc(uid).get()
   if (!user.exists) throw httpError(403, 'Your profile is missing, please sign up again')
   if (user.get('role') === 'admin') throw httpError(403, "Admins can't join plans")
+  if (!emailVerified) throw httpError(403, 'Please verify your email before buying a plan')
 
   // Price, name and duration are read here, so the browser can never choose its own.
   const plan =

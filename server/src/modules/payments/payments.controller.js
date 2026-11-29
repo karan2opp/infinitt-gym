@@ -1,7 +1,8 @@
 import * as payments from './payments.service.js'
 
 export const createOrder = async (req, res) => {
-  res.json(await payments.createOrder({ uid: req.user.uid, planId: req.body?.planId }))
+  const { uid, email_verified: emailVerified } = req.user
+  res.json(await payments.createOrder({ uid, emailVerified, planId: req.body?.planId }))
 }
 
 export const verify = async (req, res) => {

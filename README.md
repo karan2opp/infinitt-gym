@@ -20,6 +20,7 @@ Razorpay (payments, test mode) · Express API server
 
 **Members**
 - Sign up / log in with email and password, show-password toggle, forgot-password email
+- Email verification: a link is emailed on signup, and a banner nags until it's clicked. Unverified members can browse but can't buy a plan
 - Buy a membership with Razorpay Checkout
 - Dashboard: current membership and paginated history
 
@@ -56,7 +57,8 @@ test mode.
 
 ### Accounts
 There are no built-in logins. Create your own:
-- **Member:** click *Sign up* on the site.
+- **Member:** click *Sign up*, then click the link in the verification email Firebase sends (check spam). Buying a plan
+  stays locked until you do; the banner under the navbar updates by itself when you come back to the tab.
 - **Admin:** sign up normally, then in the Firebase console open Firestore → `users/<your uid>` and change `role` from
   `member` to `admin` (the rules stop anyone doing this from the app). Log out and back in and an **Admin** link
   appears in the navbar. Open Admin → **Load sample data** to fill the site.
@@ -218,6 +220,13 @@ only lose the "customer closed the tab" safety net.
 - Route guards in React are UX only. The Firestore rules and the API server are the real security boundary.
 - Timings are ordered by a numeric `sortKey` (`day index * 1440 + minutes`, see [timings.ts](src/lib/timings.ts));
   sessions created before that field existed won't appear in the admin list until re-saved.
+
+## Testing against the Firebase emulators
+`VITE_USE_EMULATORS=true npm run dev` points the app at the local Auth (:9099) and Firestore (:8080, or
+`VITE_FIRESTORE_EMULATOR_PORT`) emulators instead of the real project, which is handy for trying signup and email
+verification without sending real mail (the emulator lists the links at
+`http://127.0.0.1:9099/emulator/v1/projects/<project>/oobCodes`). Start them with
+`firebase emulators:start --only auth,firestore`.
 
 ## Scripts
 | | |

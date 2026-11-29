@@ -7,8 +7,13 @@ export type AuthState = {
   profile: AppUser | null
   isAdmin: boolean
   loading: boolean
+  /** Whether the signed-in user has clicked the link in their verification email. */
+  emailVerified: boolean
   signup: (name: string, email: string, password: string) => Promise<void>
   login: (email: string, password: string) => Promise<void>
+  resendVerification: () => Promise<void>
+  /** Re-reads the user from Firebase (they may have verified in another tab or on their phone). Returns the result. */
+  refreshVerification: () => Promise<boolean>
   resetPassword: (email: string) => Promise<void>
   /** Checks a reset-link code and returns the account's email. Rejects if the link is expired or used. */
   verifyResetCode: (code: string) => Promise<string>

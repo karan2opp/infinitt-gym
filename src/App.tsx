@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Footer } from './components/Footer'
 import { Navbar } from './components/Navbar'
 import { RequireAdmin, RequireAuth } from './components/RouteGuards'
+import { VerifyEmailBanner } from './components/VerifyEmailBanner'
 import { AuthProvider } from './context/AuthProvider'
 import AdminImages from './pages/admin/AdminImages'
 import AdminLayout from './pages/admin/AdminLayout'
@@ -25,6 +26,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Navbar />
+        <VerifyEmailBanner />
         <main>
           <Routes>
             <Route path="/" element={<Home />} />

@@ -2,6 +2,7 @@ import {
   confirmPasswordReset,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
@@ -18,6 +19,7 @@ import { AuthContext, type AuthState } from './authContext'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(false)
   const [profile, setProfile] = useState<AppUser | null>(null)
   // uid the current `profile` snapshot belongs to, so we know when it has loaded
   const [profileUid, setProfileUid] = useState<string | null>(null)
@@ -26,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       onAuthStateChanged(auth, (user) => {
         setFirebaseUser(user)
+        setEmailVerified(user?.emailVerified ?? false)
         setAuthReady(true)
       }),
     [],
@@ -47,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile: currentProfile,
       isAdmin: currentProfile?.role === 'admin',
       loading: !authReady || (firebaseUser !== null && profileUid !== firebaseUser.uid),
+      emailVerified,
       async signup(name, email, password) {
         const cred = await createUserWithEmailAndPassword(auth, email, password)
         await updateProfile(cred.user, { displayName: name })
@@ -56,6 +60,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           role: 'member',
           joinedAt: serverTimestamp(),
         })
+        // The account exists either way; if this fails the banner offers a resend.
+        await sendEmailVerification(cred.user, { url: `${window.location.origin}/dashboard` }).catch(() => undefined)
+      },
+      async resendVerification() {
+        if (!auth.currentUser) throw new Error('Please log in first')
+        await sendEmailVerification(auth.currentUser, { url: `${window.location.origin}/dashboard` })
+      },
+      async refreshVerification() {
+        const user = auth.currentUser
+        if (!user) return false
+        await user.reload()
+        // the API server reads `email_verified` from the ID token, so fetch a fresh one now rather than in an hour
+        if (user.emailVerified) await user.getIdToken(true)
+        setEmailVerified(user.emailVerified)
+        return user.emailVerified
       },
       async login(email, password) {
         await signInWithEmailAndPassword(auth, email, password)
@@ -68,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       confirmReset: (code, newPassword) => confirmPasswordReset(auth, code, newPassword),
       logout: () => signOut(auth),
     }
-  }, [firebaseUser, profile, profileUid, authReady])
+  }, [firebaseUser, profile, profileUid, authReady, emailVerified])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
