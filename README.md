@@ -30,7 +30,15 @@ Razorpay (payments, test mode) · Express API server
 - **Trainers, Plans, Timings:** add, edit, delete (all server-side paginated)
 - **Site images:** choose the home page hero and class photos; uploads can be cropped first
 - **Load sample data:** one click to add demo trainers, plans and sessions
-- Admins run the gym, so they can't buy plans
+- **Trainer logins:** from Admin → Trainers, **Create login** gives a trainer an account (email + temporary password).
+  Admins can remove it again
+- Admins and trainers run the gym, so they can't buy plans
+
+**Trainers** (`/trainer`)
+- Log in with the details the admin shares and land in their own area instead of the member dashboard
+- **Overview:** profile card, classes a week, teaching days, next class and today's classes
+- **My schedule:** the week by day with today highlighted (read-only; admins assign sessions in Admin → Timings)
+- **Profile:** edit the public name, speciality, bio and photo (cropped before upload), and request a password reset email
 
 ---
 
@@ -57,6 +65,8 @@ test mode.
 
 ### Accounts
 There are no built-in logins. Create your own:
+- **Trainer:** log in as admin, open Admin → Trainers → **Create login** on a trainer, and share the email and password
+  it shows (once). The trainer logs in on the normal login page.
 - **Member:** click *Sign up*, then click the link in the verification email Firebase sends (check spam). Buying a plan
   stays locked until you do; the banner under the navbar updates by itself when you come back to the tab.
 - **Admin:** sign up normally, then in the Firebase console open Firestore → `users/<your uid>` and change `role` from
@@ -109,15 +119,17 @@ uploads straight to ImageKit. The private key never reaches the browser. Images 
 ### Firestore data model
 | Collection | Doc id | Fields |
 |---|---|---|
-| `users` | auth uid | name, email, role (`admin`\|`member`), joinedAt |
-| `trainers` | auto | name, speciality, bio, photoUrl |
+| `users` | auth uid | name, email, role (`admin`\|`member`\|`trainer`), trainerId (trainers only), joinedAt |
+| `trainers` | auto | name, speciality, bio, photoUrl, uid (set once the trainer has a login) |
 | `plans` | auto | name, description, price, durationDays, features[], popular |
 | `timings` | auto | trainerId, title, day, startTime, endTime, sortKey |
 | `memberships` | Razorpay order id (or auto, if an admin adds one) | userId, planId, planName, startDate, endDate, status (`active`\|`cancelled`), orderId, paymentId, amount |
 | `settings` | `site` | image URLs chosen in Admin → Site images |
 
 Access rules ([firestore.rules](firestore.rules)): the catalogue (trainers, plans, timings, settings) is public-read and
-admin-write; members read only their own memberships; nobody can change their own `role`.
+admin-write; members read only their own memberships; nobody can change their own `role` or `trainerId`. A trainer can
+edit only the name, speciality, bio and photo on their own trainer record (the one whose `uid` is theirs), and only
+members can hold memberships.
 
 ### Pagination
 Long lists use server-side cursor pagination ([usePagedCollection.ts](src/hooks/usePagedCollection.ts)): each page is
@@ -131,17 +143,18 @@ Trainers, Plans and Timings, the public Trainers page, and the dashboard history
 
 ```
 src/                 React app
-  pages/             public pages, dashboard, admin/ screens
+  pages/             public pages, dashboard, admin/ and trainer/ screens
   components/        shared UI (navbar, modal, pagination, image upload + crop, ...)
   hooks/             useAuth, useCollection, usePagedCollection, useJoinPlan, ...
   context/           AuthProvider
   lib/               firebase, razorpay, imagekit, formatting, theme, seed data
 server/src/          Express API
   config/            env.js (the only place that reads process.env), firebase.js (Admin SDK)
-  middleware/        requireUser (verifies the Firebase ID token), errorHandler
+  middleware/        requireUser (verifies the Firebase ID token), requireAdmin, errorHandler
   modules/
     imagekit/        GET /auth                         routes -> controller -> service
     payments/        POST /razorpay/order|verify|webhook   (+ razorpay.client.js)
+    trainers/        POST|DELETE /admin/trainers/:id/account   (admins only: create / remove a trainer's login)
 firestore.rules  firestore.indexes.json  firebase.json  render.yaml
 ```
 
