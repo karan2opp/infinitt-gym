@@ -35,6 +35,9 @@ Razorpay (payments, test mode) · Express API server
   one. Their open page switches to the trainer area straight away.
 - **Search trainers:** the Trainers list has a search bar (start of a name or speciality, any capitalisation); the Add
   trainer dialog pages through members and searches them the same way, so nothing loads the whole list
+- **Emails and logins:** the Trainers list shows each trainer's login email (read from `users/{uid}`, never stored on
+  the public profile). A profile with **No login yet** has a **Create login** button: assign an email and a temporary
+  password (shown once, with a copy button, and an optional "set your own password" email)
 - **Remove trainer:** **Remove** on the Trainers list (or **Remove trainer** on the Members list) deletes the trainer
   profile and, if it has a member account, turns that account back into a regular member (they lose the trainer area)
 - Admins and trainers run the gym, so they can't buy plans
@@ -160,6 +163,7 @@ server/src/          Express API
     imagekit/        GET /auth                         routes -> controller -> service
     payments/        POST /razorpay/order|verify|webhook   (+ razorpay.client.js)
     users/           POST|DELETE /admin/users/:uid/trainer   (admins only: promote a member to trainer / back)
+    trainers/        POST /admin/trainers/:id/account   (admins only: create a login for a profile with no account)
 firestore.rules  firestore.indexes.json  firebase.json  render.yaml
 ```
 
