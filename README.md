@@ -33,6 +33,8 @@ Razorpay (payments, test mode) · Express API server
 - **Add trainer:** a member signs up as usual, then an admin opens Trainers → **+ Add trainer**, searches for them by
   name or email and clicks **Assign trainer**, then either creates a new trainer profile for them or links an existing
   one. Their open page switches to the trainer area straight away.
+- **Search trainers:** the Trainers list has a search bar (start of a name or speciality, any capitalisation); the Add
+  trainer dialog pages through members and searches them the same way, so nothing loads the whole list
 - **Demote to member:** available on both the Trainers and Members lists. They lose the trainer area; the public
   trainer profile stays (Trainers → Delete removes it)
 - Admins and trainers run the gym, so they can't buy plans

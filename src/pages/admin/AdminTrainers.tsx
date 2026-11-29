@@ -1,9 +1,11 @@
+import { Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ImageUpload } from '../../components/ImageUpload'
 import { Field, Modal } from '../../components/Modal'
 import { ErrorNote, Spinner } from '../../components/Spinner'
 import { Pagination } from '../../components/Pagination'
 import { usePagedCollection } from '../../hooks/usePagedCollection'
+import { usePrefixSearch } from '../../hooks/usePrefixSearch'
 import { api } from '../../lib/api'
 import { crud } from '../../lib/crud'
 import { resized } from '../../lib/imagekit'
@@ -24,6 +26,13 @@ export default function AdminTrainers() {
     refresh,
     pagination,
   } = usePagedCollection<Trainer>('trainers', 'name', { direction: 'asc' })
+  const [search, setSearch] = useState('')
+  // while the box has text, the list shows matches (name or speciality) instead of the paged list
+  const found = usePrefixSearch<Trainer>('trainers', search, ['name', 'speciality'])
+  const reload = () => {
+    refresh()
+    found.refresh()
+  }
   const [editing, setEditing] = useState<{ id: string; draft: Draft } | null>(null)
   const [adding, setAdding] = useState(false)
   const [promoting, setPromoting] = useState<(AppUser & { id: string }) | null>(null)
@@ -38,7 +47,7 @@ export default function AdminTrainers() {
     try {
       await trainers.update(editing.id, editing.draft)
       setEditing(null)
-      refresh()
+      reload()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Save failed')
     } finally {
@@ -52,7 +61,7 @@ export default function AdminTrainers() {
     try {
       if (t.uid) await api('DELETE', `/admin/users/${t.uid}/trainer`)
       await trainers.remove(t.id)
-      refresh()
+      reload()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Delete failed')
     }
@@ -64,28 +73,44 @@ export default function AdminTrainers() {
     setSaveError(null)
     try {
       await api('DELETE', `/admin/users/${t.uid}/trainer`)
-      refresh()
+      reload()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not demote this trainer')
     }
   }
 
+  const rows = found.searching ? found.rows : data
+  const showSpinner = found.searching ? found.loading : loading && data.length === 0
+  const busy = found.searching ? found.loading : loading
+  const listError = found.searching ? found.error : error
+
   const set = (patch: Partial<Draft>) => setEditing((s) => s && { ...s, draft: { ...s.draft, ...patch } })
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">Trainers are members who've been given the trainer role.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-60 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input
+            className={`${input} pl-9`}
+            type="search"
+            autoComplete="off"
+            placeholder="Search trainers by name or speciality"
+            aria-label="Search trainers"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
         <button className={btnPrimary} onClick={() => setAdding(true)}>
           + Add trainer
         </button>
       </div>
-      <ErrorNote message={error ?? saveError} />
-      {loading && data.length === 0 ? (
+      <ErrorNote message={listError ?? saveError} />
+      {showSpinner ? (
         <Spinner />
       ) : (
-        <ul className={`space-y-3 transition-opacity ${loading ? 'opacity-60' : ''}`}>
-          {data.map((t) => (
+        <ul className={`space-y-3 transition-opacity ${busy ? 'opacity-60' : ''}`}>
+          {rows.map((t) => (
             <li key={t.id} className={`${card} flex flex-wrap items-center gap-x-4 gap-y-3 p-4`}>
               {t.photoUrl ? (
                 <img src={resized(t.photoUrl, 120)} alt="" className="h-14 w-14 rounded-lg object-cover" />
@@ -123,10 +148,18 @@ export default function AdminTrainers() {
               </button>
             </li>
           ))}
-          {data.length === 0 && <p className="text-slate-500">No trainers yet. Use “Add trainer” to promote a member.</p>}
+          {rows.length === 0 && !showSpinner && (
+            <p className="text-slate-500">
+              {found.searching ? `No trainer's name or speciality starts with "${search.trim()}".` : 'No trainers yet. Use “Add trainer” to promote a member.'}
+            </p>
+          )}
         </ul>
       )}
-      <Pagination {...pagination} />
+      {found.searching ? (
+        found.capped && <p className="text-center text-xs text-slate-500">Showing the first matches. Type more to narrow it down.</p>
+      ) : (
+        <Pagination {...pagination} />
+      )}
 
       {adding && (
         <AddTrainerModal
@@ -137,7 +170,7 @@ export default function AdminTrainers() {
           }}
         />
       )}
-      {promoting && <PromoteTrainerModal user={promoting} onClose={() => setPromoting(null)} onDone={refresh} />}
+      {promoting && <PromoteTrainerModal user={promoting} onClose={() => setPromoting(null)} onDone={reload} />}
 
       {editing && (
         <Modal title="Edit trainer" onClose={() => setEditing(null)}>
