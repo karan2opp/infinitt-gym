@@ -120,9 +120,16 @@ export default function AdminTrainers() {
               <div className="min-w-40 flex-1">
                 <p className="font-semibold text-white">
                   {t.name}{' '}
-                  {t.uid && (
+                  {t.uid ? (
                     <span className="ml-1 rounded-full border border-emerald-500/40 px-2 py-0.5 text-[11px] font-medium text-emerald-400 light:text-emerald-700">
                       Has account
+                    </span>
+                  ) : (
+                    <span
+                      className="ml-1 rounded-full border border-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-500"
+                      title="This profile isn't linked to a member account. Use + Add trainer and link a member to it."
+                    >
+                      No account
                     </span>
                   )}
                 </p>
