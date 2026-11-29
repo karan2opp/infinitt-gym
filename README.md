@@ -30,12 +30,13 @@ Razorpay (payments, test mode) · Express API server
 - **Trainers, Plans, Timings:** add, edit, delete (all server-side paginated)
 - **Site images:** choose the home page hero and class photos; uploads can be cropped first
 - **Load sample data:** one click to add demo trainers, plans and sessions
-- **Trainer logins:** from Admin → Trainers, **Create login** gives a trainer an account (email + temporary password).
-  Admins can remove it again
+- **Make trainer:** a member signs up as usual, then an admin opens Members → **Make trainer** and either creates a new
+  trainer profile for them or links an existing one. Their open page switches to the trainer area straight away.
+  **Remove trainer** turns them back into a member (the public trainer profile stays; Admin → Trainers can delete it)
 - Admins and trainers run the gym, so they can't buy plans
 
 **Trainers** (`/trainer`)
-- Log in with the details the admin shares and land in their own area instead of the member dashboard
+- Same login as before the promotion; they land in their own area instead of the member dashboard
 - **Overview:** profile card, classes a week, teaching days, next class and today's classes
 - **My schedule:** the week by day with today highlighted (read-only; admins assign sessions in Admin → Timings)
 - **Profile:** edit the public name, speciality, bio and photo (cropped before upload), and request a password reset email
@@ -65,8 +66,8 @@ test mode.
 
 ### Accounts
 There are no built-in logins. Create your own:
-- **Trainer:** log in as admin, open Admin → Trainers → **Create login** on a trainer, and share the email and password
-  it shows (once). The trainer logs in on the normal login page.
+- **Trainer:** sign up as a member first. Then, as admin, open Admin → Members → **Make trainer** on that person (see
+  above). No separate trainer signup exists.
 - **Member:** click *Sign up*, then click the link in the verification email Firebase sends (check spam). Buying a plan
   stays locked until you do; the banner under the navbar updates by itself when you come back to the tab.
 - **Admin:** sign up normally, then in the Firebase console open Firestore → `users/<your uid>` and change `role` from
@@ -154,7 +155,7 @@ server/src/          Express API
   modules/
     imagekit/        GET /auth                         routes -> controller -> service
     payments/        POST /razorpay/order|verify|webhook   (+ razorpay.client.js)
-    trainers/        POST|DELETE /admin/trainers/:id/account   (admins only: create / remove a trainer's login)
+    users/           POST|DELETE /admin/users/:uid/trainer   (admins only: promote a member to trainer / back)
 firestore.rules  firestore.indexes.json  firebase.json  render.yaml
 ```
 

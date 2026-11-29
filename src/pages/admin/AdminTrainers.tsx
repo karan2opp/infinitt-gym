@@ -9,10 +9,9 @@ import { crud } from '../../lib/crud'
 import { resized } from '../../lib/imagekit'
 import { btnDanger, btnGhost, btnPrimary, card, input } from '../../lib/styles'
 import type { Trainer } from '../../types'
-import { TrainerLoginModal } from './TrainerLoginModal'
 
 const trainers = crud<Trainer>('trainers')
-// `uid` (the login link) is managed by the API server, never edited in this form
+// `uid` (the linked member account) is managed by the API server, never edited in this form
 type Draft = Omit<Trainer, 'id' | 'uid'>
 const empty: Draft = { name: '', speciality: '', bio: '', photoUrl: '' }
 
@@ -27,7 +26,6 @@ export default function AdminTrainers() {
   const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [loginFor, setLoginFor] = useState<Trainer | null>(null)
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -47,10 +45,10 @@ export default function AdminTrainers() {
   }
 
   async function remove(t: Trainer) {
-    const warning = t.uid ? ' Their login will be deleted too.' : ''
+    const warning = t.uid ? ' The linked account goes back to being a regular member.' : ''
     if (!confirm(`Delete trainer "${t.name}"?${warning}`)) return
     try {
-      if (t.uid) await api('DELETE', `/admin/trainers/${t.id}/account`)
+      if (t.uid) await api('DELETE', `/admin/users/${t.uid}/trainer`)
       await trainers.remove(t.id)
       refresh()
     } catch (err) {
@@ -58,14 +56,15 @@ export default function AdminTrainers() {
     }
   }
 
-  async function removeLogin(t: Trainer) {
-    if (!confirm(`Remove ${t.name}'s login? They won't be able to sign in any more. Their trainer profile stays.`)) return
+  async function unlink(t: Trainer) {
+    if (!t.uid) return
+    if (!confirm(`Take the trainer role away from ${t.name}'s account? It becomes a regular member again. This profile stays.`)) return
     setSaveError(null)
     try {
-      await api('DELETE', `/admin/trainers/${t.id}/account`)
+      await api('DELETE', `/admin/users/${t.uid}/trainer`)
       refresh()
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not remove the login')
+      setSaveError(err instanceof Error ? err.message : 'Could not unlink the account')
     }
   }
 
@@ -73,7 +72,10 @@ export default function AdminTrainers() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-500">
+          To give a trainer their own login, make them a member first, then use <span className="text-slate-300">Members → Make trainer</span>.
+        </p>
         <button className={btnPrimary} onClick={() => setEditing({ id: null, draft: empty })}>
           + Add trainer
         </button>
@@ -95,19 +97,15 @@ export default function AdminTrainers() {
                   {t.name}{' '}
                   {t.uid && (
                     <span className="ml-1 rounded-full border border-emerald-500/40 px-2 py-0.5 text-[11px] font-medium text-emerald-400 light:text-emerald-700">
-                      Has login
+                      Linked to a member
                     </span>
                   )}
                 </p>
                 <p className="text-sm text-slate-400">{t.speciality}</p>
               </div>
-              {t.uid ? (
-                <button className={btnGhost} onClick={() => removeLogin(t)}>
-                  Remove login
-                </button>
-              ) : (
-                <button className={btnGhost} onClick={() => setLoginFor(t)}>
-                  Create login
+              {t.uid && (
+                <button className={btnGhost} onClick={() => unlink(t)}>
+                  Unlink
                 </button>
               )}
               <button
@@ -129,8 +127,6 @@ export default function AdminTrainers() {
         </ul>
       )}
       <Pagination {...pagination} />
-
-      {loginFor && <TrainerLoginModal trainer={loginFor} onClose={() => setLoginFor(null)} onCreated={refresh} />}
 
       {editing && (
         <Modal title={editing.id ? 'Edit trainer' : 'Add trainer'} onClose={() => setEditing(null)}>
