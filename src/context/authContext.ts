@@ -10,6 +10,9 @@ export type AuthState = {
   signup: (name: string, email: string, password: string) => Promise<void>
   login: (email: string, password: string) => Promise<void>
   resetPassword: (email: string) => Promise<void>
+  /** Checks a reset-link code and returns the account's email. Rejects if the link is expired or used. */
+  verifyResetCode: (code: string) => Promise<string>
+  confirmReset: (code: string, newPassword: string) => Promise<void>
   logout: () => Promise<void>
 }
 

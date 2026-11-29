@@ -13,8 +13,10 @@ import About from './pages/About'
 import AuthForm from './pages/AuthForm'
 import Contact from './pages/Contact'
 import Dashboard from './pages/Dashboard'
+import ForgotPassword from './pages/ForgotPassword'
 import Home from './pages/Home'
 import Plans from './pages/Plans'
+import ResetPassword from './pages/ResetPassword'
 import Timetable from './pages/Timetable'
 import Trainers from './pages/Trainers'
 
@@ -31,9 +33,11 @@ export default function App() {
             <Route path="/trainers" element={<Trainers />} />
             <Route path="/plans" element={<Plans />} />
             <Route path="/contact" element={<Contact />} />
-            <Route path="/login" element={<AuthForm mode="login" />} />
-            <Route path="/signup" element={<AuthForm mode="signup" />} />
-            <Route path="/forgot-password" element={<AuthForm mode="forgot" />} />
+            {/* keys make /login and /signup separate instances, so errors and typed values don't carry over */}
+            <Route path="/login" element={<AuthForm key="login" mode="login" />} />
+            <Route path="/signup" element={<AuthForm key="signup" mode="signup" />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/auth/action" element={<ResetPassword />} />
 
             <Route element={<RequireAuth />}>
               <Route path="/dashboard" element={<Dashboard />} />

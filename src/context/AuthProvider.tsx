@@ -1,10 +1,12 @@
 import {
+  confirmPasswordReset,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  verifyPasswordResetCode,
   type User,
 } from 'firebase/auth'
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
@@ -59,8 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signInWithEmailAndPassword(auth, email, password)
       },
       async resetPassword(email) {
-        await sendPasswordResetEmail(auth, email)
+        // `url` is where Firebase's own "password changed" page sends people if our /auth/action page isn't wired up
+        await sendPasswordResetEmail(auth, email, { url: `${window.location.origin}/login` })
       },
+      verifyResetCode: (code) => verifyPasswordResetCode(auth, code),
+      confirmReset: (code, newPassword) => confirmPasswordReset(auth, code, newPassword),
       logout: () => signOut(auth),
     }
   }, [firebaseUser, profile, profileUid, authReady])
