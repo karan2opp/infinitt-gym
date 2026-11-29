@@ -13,7 +13,7 @@ export async function createOrder({ uid, emailVerified, planId }) {
 
   const user = await db.collection('users').doc(uid).get()
   if (!user.exists) throw httpError(403, 'Your profile is missing, please sign up again')
-  if (user.get('role') === 'admin') throw httpError(403, "Admins can't join plans")
+  if (user.get('role') !== 'member') throw httpError(403, 'Only members can join plans')
   if (!emailVerified) throw httpError(403, 'Please verify your email before buying a plan')
 
   // Price, name and duration are read here, so the browser can never choose its own.

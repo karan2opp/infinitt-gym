@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Pagination } from '../components/Pagination'
 import { ErrorNote, Spinner } from '../components/Spinner'
 import { useAuth } from '../hooks/useAuth'
@@ -8,10 +8,10 @@ import { btnPrimary, card } from '../lib/styles'
 import type { Membership } from '../types'
 
 export default function Dashboard() {
-  const { firebaseUser, profile, isAdmin } = useAuth()
+  const { firebaseUser, profile, isAdmin, isTrainer } = useAuth()
 
-  // Admins never hold a membership, so a null filter value keeps both queries switched off.
-  const filter = { field: 'userId', value: isAdmin ? null : firebaseUser?.uid }
+  // Admins and trainers never hold a membership, so a null filter value keeps both queries switched off.
+  const filter = { field: 'userId', value: isAdmin || isTrainer ? null : firebaseUser?.uid }
 
   // Newest membership first. Only the first one is needed to know the current plan, so it gets its own
   // 1-row query: "current" then stays put while the history below is paged.
@@ -29,6 +29,9 @@ export default function Dashboard() {
 
   const newest = latest.rows[0]
   const current = newest && isActive(newest) ? newest : undefined
+
+  // trainers have their own area instead of a membership dashboard
+  if (isTrainer) return <Navigate to="/trainer" replace />
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-12">

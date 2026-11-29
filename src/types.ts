@@ -11,7 +11,7 @@ export const DAYS = [
 ] as const
 
 export type Day = (typeof DAYS)[number]
-export type Role = 'admin' | 'member'
+export type Role = 'admin' | 'member' | 'trainer'
 
 // `type` aliases (not interfaces) so they are assignable to Firestore's DocumentData.
 export type AppUser = {
@@ -19,6 +19,7 @@ export type AppUser = {
   name: string
   email: string
   role: Role
+  trainerId?: string // set on trainer logins: which trainers/{id} record they are
   joinedAt: Timestamp
 }
 
@@ -28,6 +29,7 @@ export type Trainer = {
   speciality: string
   bio: string
   photoUrl: string
+  uid?: string // set when the trainer has a login (created from the admin panel)
 }
 
 export type Plan = {

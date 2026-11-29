@@ -6,6 +6,9 @@ export type AuthState = {
   firebaseUser: User | null
   profile: AppUser | null
   isAdmin: boolean
+  isTrainer: boolean
+  /** trainers/{id} of a trainer login, otherwise null */
+  trainerId: string | null
   loading: boolean
   /** Whether the signed-in user has clicked the link in their verification email. */
   emailVerified: boolean

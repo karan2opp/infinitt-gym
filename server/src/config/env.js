@@ -28,6 +28,7 @@ export const config = Object.freeze({
     webhookSecret: RAZORPAY_WEBHOOK_SECRET,
   },
   firebase: { projectId: FIREBASE_PROJECT_ID, serviceAccount: FIREBASE_SERVICE_ACCOUNT },
+  firebaseAdminReady,
   paymentsReady: Boolean(RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && firebaseAdminReady),
 })
 

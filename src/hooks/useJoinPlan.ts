@@ -10,7 +10,7 @@ import { useCollection } from './useCollection'
 const FULFILL_TIMEOUT_MS = 30_000
 
 export function useJoinPlan() {
-  const { firebaseUser, profile, isAdmin, emailVerified } = useAuth()
+  const { firebaseUser, profile, isAdmin, isTrainer, emailVerified } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const mine = useCollection<Membership>('memberships', 'userId', firebaseUser?.uid)
@@ -22,11 +22,13 @@ export function useJoinPlan() {
   // Admins run the gym; they never hold a membership. The server and Firestore rules enforce this too.
   const blockedReason = isAdmin
     ? "Admins can't join plans"
-    : firebaseUser && !emailVerified // logged-out visitors still get the button, which sends them to log in
-      ? 'Verify your email first'
-      : mine.data.some(isActive)
-        ? 'You already have a plan'
-        : null
+    : isTrainer
+      ? "Trainers can't join plans"
+      : firebaseUser && !emailVerified // logged-out visitors still get the button, which sends them to log in
+        ? 'Verify your email first'
+        : mine.data.some(isActive)
+          ? 'You already have a plan'
+          : null
 
   // Members can't write memberships, so after paying we just watch for the server-created one (id = order id).
   const arrived = awaiting !== null && mine.data.some((m) => m.id === awaiting.orderId)

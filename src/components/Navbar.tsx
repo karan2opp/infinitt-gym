@@ -16,7 +16,7 @@ const links = [
 ]
 
 export function Navbar() {
-  const { firebaseUser, profile, isAdmin, logout } = useAuth()
+  const { firebaseUser, profile, isAdmin, isTrainer, logout } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
@@ -73,6 +73,11 @@ export function Navbar() {
               Admin
             </NavLink>
           )}
+          {isTrainer && (
+            <NavLink to="/trainer" className={linkClass}>
+              My classes
+            </NavLink>
+          )}
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
@@ -90,7 +95,11 @@ export function Navbar() {
 
       {open && (
         <div className="space-y-1 border-t border-slate-800 px-4 pb-5 pt-3 lg:hidden">
-          {[...links, ...(isAdmin ? [{ to: '/admin', label: 'Admin' }] : [])].map((l) => (
+          {[
+            ...links,
+            ...(isAdmin ? [{ to: '/admin', label: 'Admin' }] : []),
+            ...(isTrainer ? [{ to: '/trainer', label: 'My classes' }] : []),
+          ].map((l) => (
             <NavLink
               key={l.to}
               to={l.to}

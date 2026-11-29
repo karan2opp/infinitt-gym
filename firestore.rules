@@ -11,22 +11,32 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
-    // Profiles. Members can create their own doc (always as "member") and edit it,
-    // but can never change their own role. Promote an admin from the Firebase console.
+    // Profiles. Members can create their own doc (always as "member") and edit it, but can never change their own
+    // role or trainerId. Promote an admin from the Firebase console; trainer docs are created by the API server.
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create: if signedIn()
         && request.auth.uid == uid
-        && request.resource.data.role == 'member';
+        && request.resource.data.role == 'member'
+        && !('trainerId' in request.resource.data);
       allow update: if signedIn()
-        && ((request.auth.uid == uid && request.resource.data.role == resource.data.role) || isAdmin());
+        && ((request.auth.uid == uid
+              && request.resource.data.role == resource.data.role
+              && request.resource.data.get('trainerId', null) == resource.data.get('trainerId', null))
+            || isAdmin());
       allow delete: if isAdmin();
     }
 
     // Public catalogue: anyone can read, only admins can write.
+    // A trainer with a login (trainers/{id}.uid == their uid) can edit their own public profile, but nothing else
+    // on it, so they can't re-link the record to someone else.
     match /trainers/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (signedIn()
+            && resource.data.get('uid', null) == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'speciality', 'bio', 'photoUrl']));
     }
     match /plans/{id} {
       allow read: if true;
@@ -43,9 +53,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Admin accounts run the gym and never hold a membership, whoever tries to create one.
+    // Only member accounts hold memberships; admins and trainers never do, whoever tries to create one.
     function isMemberAccount(uid) {
-      return get(/databases/$(database)/documents/users/$(uid)).data.role != 'admin';
+      return get(/databases/$(database)/documents/users/$(uid)).data.role == 'member';
     }
 
     // Members can only read their own memberships. They are created by the API server after a verified Razorpay

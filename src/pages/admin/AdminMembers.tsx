@@ -86,15 +86,15 @@ export default function AdminMembers() {
           </thead>
           <tbody className="divide-y divide-slate-800">
             {users.rows.map((u) => {
-              const isStaff = u.role === 'admin'
-              const m = isStaff ? undefined : latest(u.id) // admins never hold a plan
+              const isStaff = u.role !== 'member' // admins and trainers never hold a plan
+              const m = isStaff ? undefined : latest(u.id)
               const active = m ? isActive(m) : false
               const pending = subsLoading && !isStaff
               return (
                 <tr key={u.id}>
                   <td className="px-4 py-3">
                     <p className="font-medium text-white">
-                      {u.name} {isStaff && <span className="ml-1 text-xs text-brand">admin</span>}
+                      {u.name} {isStaff && <span className="ml-1 text-xs text-brand">{u.role}</span>}
                     </p>
                     <p className="text-slate-500">{u.email}</p>
                   </td>

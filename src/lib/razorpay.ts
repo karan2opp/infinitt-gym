@@ -1,5 +1,5 @@
 import type { Plan } from '../types'
-import { auth } from './firebase'
+import { api } from './api'
 
 type CheckoutResponse = {
   razorpay_payment_id: string
@@ -19,7 +19,6 @@ declare global {
 }
 
 const keyId = import.meta.env.VITE_RAZORPAY_KEY_ID as string | undefined
-const apiUrl = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3001'
 
 // Memberships are only ever created by the server after a payment, so without a key nobody can join.
 export const razorpayEnabled = Boolean(keyId)
@@ -40,25 +39,6 @@ function loadCheckout(): Promise<void> {
   return scriptPromise
 }
 
-// The server learns who is paying from the Firebase ID token, not from anything in the body.
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const token = await auth.currentUser?.getIdToken()
-  if (!token) throw new Error('Please log in first')
-  let res: Response
-  try {
-    res = await fetch(`${apiUrl}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
-    })
-  } catch {
-    throw new Error('Could not reach the payment server. Is `npm start` running in /server?')
-  }
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error ?? 'Payment request failed')
-  return data as T
-}
-
 export type Payment = { orderId: string; paymentId: string; verifyError?: string }
 
 /**
@@ -67,7 +47,8 @@ export type Payment = { orderId: string; paymentId: string; verifyError?: string
  */
 export async function payForPlan(plan: Plan, user: { name: string; email: string }): Promise<Payment> {
   await loadCheckout()
-  const order = await post<{ orderId: string; amount: number; currency: string; planName: string }>(
+  const order = await api<{ orderId: string; amount: number; currency: string; planName: string }>(
+    'POST',
     '/razorpay/order',
     { planId: plan.id },
   )
@@ -92,7 +73,7 @@ export async function payForPlan(plan: Plan, user: { name: string; email: string
 
   const payment: Payment = { orderId: response.razorpay_order_id, paymentId: response.razorpay_payment_id }
   try {
-    await post('/razorpay/verify', {
+    await api('POST', '/razorpay/verify', {
       orderId: payment.orderId,
       paymentId: payment.paymentId,
       signature: response.razorpay_signature,

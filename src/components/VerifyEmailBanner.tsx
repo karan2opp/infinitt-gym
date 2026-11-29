@@ -8,12 +8,12 @@ const RESEND_SECONDS = 30
 
 // Shown under the navbar to signed-in members who haven't clicked the link in their verification email yet.
 export function VerifyEmailBanner() {
-  const { firebaseUser, isAdmin, loading, emailVerified, resendVerification, refreshVerification } = useAuth()
+  const { firebaseUser, isAdmin, isTrainer, loading, emailVerified, resendVerification, refreshVerification } = useAuth()
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null)
   const [busy, setBusy] = useState<'resend' | 'check' | null>(null)
   const [cooldown, setCooldown] = useState(0)
 
-  const visible = firebaseUser !== null && !loading && !isAdmin && !emailVerified
+  const visible = firebaseUser !== null && !loading && !isAdmin && !isTrainer && !emailVerified
 
   // People verify in another tab or on their phone, so re-check whenever they come back to this page.
   const refresh = useRef(refreshVerification)

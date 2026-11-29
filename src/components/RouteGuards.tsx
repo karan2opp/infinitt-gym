@@ -11,6 +11,13 @@ export function RequireAuth() {
   return <Outlet />
 }
 
+export function RequireTrainer() {
+  const { isTrainer, loading } = useAuth()
+  if (loading) return <Spinner />
+  if (!isTrainer) return <Navigate to="/dashboard" replace />
+  return <Outlet />
+}
+
 export function RequireAdmin() {
   const { isAdmin, loading } = useAuth()
   if (loading) return <Spinner />

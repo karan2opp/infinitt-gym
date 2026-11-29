@@ -4,6 +4,7 @@ import { config } from './config/env.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
 import imagekitRoutes from './modules/imagekit/imagekit.routes.js'
 import paymentsRoutes from './modules/payments/payments.routes.js'
+import trainersRoutes from './modules/trainers/trainers.routes.js'
 
 export function createApp() {
   const app = express()
@@ -12,7 +13,7 @@ export function createApp() {
   app.use(
     cors({
       origin: config.allowedOrigin,
-      methods: ['GET', 'POST', 'OPTIONS'],
+      methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
     }),
   )
@@ -21,6 +22,7 @@ export function createApp() {
   app.get('/health', (_req, res) => res.json({ ok: true }))
   app.use('/', imagekitRoutes) //            GET  /auth
   app.use('/razorpay', paymentsRoutes) //    POST /razorpay/order | /verify | /webhook
+  app.use('/admin/trainers', trainersRoutes) // POST|DELETE /admin/trainers/:id/account  (admins only)
 
   app.use(notFound)
   app.use(errorHandler)

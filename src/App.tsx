@@ -1,7 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { Footer } from './components/Footer'
 import { Navbar } from './components/Navbar'
-import { RequireAdmin, RequireAuth } from './components/RouteGuards'
+import { RequireAdmin, RequireAuth, RequireTrainer } from './components/RouteGuards'
 import { VerifyEmailBanner } from './components/VerifyEmailBanner'
 import { AuthProvider } from './context/AuthProvider'
 import AdminImages from './pages/admin/AdminImages'
@@ -19,6 +19,10 @@ import Home from './pages/Home'
 import Plans from './pages/Plans'
 import ResetPassword from './pages/ResetPassword'
 import Timetable from './pages/Timetable'
+import TrainerLayout from './pages/trainer/TrainerLayout'
+import TrainerOverview from './pages/trainer/TrainerOverview'
+import TrainerProfile from './pages/trainer/TrainerProfile'
+import TrainerSchedule from './pages/trainer/TrainerSchedule'
 import Trainers from './pages/Trainers'
 
 export default function App() {
@@ -43,6 +47,13 @@ export default function App() {
 
             <Route element={<RequireAuth />}>
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route element={<RequireTrainer />}>
+                <Route path="/trainer" element={<TrainerLayout />}>
+                  <Route index element={<TrainerOverview />} />
+                  <Route path="schedule" element={<TrainerSchedule />} />
+                  <Route path="profile" element={<TrainerProfile />} />
+                </Route>
+              </Route>
               <Route element={<RequireAdmin />}>
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminMembers />} />

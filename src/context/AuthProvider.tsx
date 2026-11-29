@@ -49,6 +49,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseUser,
       profile: currentProfile,
       isAdmin: currentProfile?.role === 'admin',
+      isTrainer: currentProfile?.role === 'trainer',
+      trainerId: currentProfile?.role === 'trainer' ? (currentProfile.trainerId ?? null) : null,
       loading: !authReady || (firebaseUser !== null && profileUid !== firebaseUser.uid),
       emailVerified,
       async signup(name, email, password) {
