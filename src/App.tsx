@@ -1,0 +1,56 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { Footer } from './components/Footer'
+import { Navbar } from './components/Navbar'
+import { RequireAdmin, RequireAuth } from './components/RouteGuards'
+import { AuthProvider } from './context/AuthProvider'
+import AdminImages from './pages/admin/AdminImages'
+import AdminLayout from './pages/admin/AdminLayout'
+import AdminMembers from './pages/admin/AdminMembers'
+import AdminPlans from './pages/admin/AdminPlans'
+import AdminTimings from './pages/admin/AdminTimings'
+import AdminTrainers from './pages/admin/AdminTrainers'
+import About from './pages/About'
+import AuthForm from './pages/AuthForm'
+import Contact from './pages/Contact'
+import Dashboard from './pages/Dashboard'
+import Home from './pages/Home'
+import Plans from './pages/Plans'
+import Timetable from './pages/Timetable'
+import Trainers from './pages/Trainers'
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Navbar />
+        <main>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/classes" element={<Timetable />} />
+            <Route path="/trainers" element={<Trainers />} />
+            <Route path="/plans" element={<Plans />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/login" element={<AuthForm mode="login" />} />
+            <Route path="/signup" element={<AuthForm mode="signup" />} />
+            <Route path="/forgot-password" element={<AuthForm mode="forgot" />} />
+
+            <Route element={<RequireAuth />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route element={<RequireAdmin />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<AdminMembers />} />
+                  <Route path="trainers" element={<AdminTrainers />} />
+                  <Route path="plans" element={<AdminPlans />} />
+                  <Route path="timings" element={<AdminTimings />} />
+                  <Route path="images" element={<AdminImages />} />
+                </Route>
+              </Route>
+            </Route>
+          </Routes>
+        </main>
+        <Footer />
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}

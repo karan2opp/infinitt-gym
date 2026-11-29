@@ -1,0 +1,27 @@
+# Render Blueprint for the API server (Render dashboard -> New -> Blueprint, pick this repo).
+# Values marked `sync: false` are secrets: Render asks for them when the blueprint is created.
+services:
+  - type: web
+    name: infinity-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run start:prod
+    healthCheckPath: /health
+    envVars:
+      - key: FIREBASE_PROJECT_ID
+        value: mero-demo
+      - key: ALLOWED_ORIGIN
+        value: https://mero-demo.web.app
+      - key: IMAGEKIT_PRIVATE_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # the whole service-account JSON on one line
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false

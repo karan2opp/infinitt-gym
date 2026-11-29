@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Profiles. Members can create their own doc (always as "member") and edit it,
+    // but can never change their own role. Promote an admin from the Firebase console.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'member';
+      allow update: if signedIn()
+        && ((request.auth.uid == uid && request.resource.data.role == resource.data.role) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Public catalogue: anyone can read, only admins can write.
+    match /trainers/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /plans/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /timings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Site-wide settings (home page images). Anyone can read, only admins can change.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Admin accounts run the gym and never hold a membership, whoever tries to create one.
+    function isMemberAccount(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role != 'admin';
+    }
+
+    // Members can only read their own memberships. They are created by the API server after a verified Razorpay
+    // payment, using the Admin SDK (which bypasses these rules). Admins can still manage them by hand.
+    match /memberships/{id} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() && isMemberAccount(request.resource.data.userId);
+      allow update, delete: if isAdmin();
+    }
+  }
+}
