@@ -30,9 +30,11 @@ Razorpay (payments, test mode) · Express API server
 - **Trainers, Plans, Timings:** add, edit, delete (all server-side paginated)
 - **Site images:** choose the home page hero and class photos; uploads can be cropped first
 - **Load sample data:** one click to add demo trainers, plans and sessions
-- **Make trainer:** a member signs up as usual, then an admin opens Members → **Make trainer** and either creates a new
-  trainer profile for them or links an existing one. Their open page switches to the trainer area straight away.
-  **Remove trainer** turns them back into a member (the public trainer profile stays; Admin → Trainers can delete it)
+- **Add trainer:** a member signs up as usual, then an admin opens Trainers → **+ Add trainer**, searches for them by
+  name or email and clicks **Assign trainer**, then either creates a new trainer profile for them or links an existing
+  one. Their open page switches to the trainer area straight away.
+- **Demote to member:** available on both the Trainers and Members lists. They lose the trainer area; the public
+  trainer profile stays (Trainers → Delete removes it)
 - Admins and trainers run the gym, so they can't buy plans
 
 **Trainers** (`/trainer`)
@@ -66,8 +68,8 @@ test mode.
 
 ### Accounts
 There are no built-in logins. Create your own:
-- **Trainer:** sign up as a member first. Then, as admin, open Admin → Members → **Make trainer** on that person (see
-  above). No separate trainer signup exists.
+- **Trainer:** sign up as a member first. Then, as admin, open Admin → Trainers → **+ Add trainer**, search for that
+  person and assign the role (see above). No separate trainer signup exists.
 - **Member:** click *Sign up*, then click the link in the verification email Firebase sends (check spam). Buying a plan
   stays locked until you do; the banner under the navbar updates by itself when you come back to the tab.
 - **Admin:** sign up normally, then in the Firebase console open Firestore → `users/<your uid>` and change `role` from

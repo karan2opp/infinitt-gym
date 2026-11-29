@@ -8,12 +8,13 @@ import { api } from '../../lib/api'
 import { crud } from '../../lib/crud'
 import { resized } from '../../lib/imagekit'
 import { btnDanger, btnGhost, btnPrimary, card, input } from '../../lib/styles'
-import type { Trainer } from '../../types'
+import type { AppUser, Trainer } from '../../types'
+import { AddTrainerModal } from './AddTrainerModal'
+import { PromoteTrainerModal } from './PromoteTrainerModal'
 
 const trainers = crud<Trainer>('trainers')
 // `uid` (the linked member account) is managed by the API server, never edited in this form
 type Draft = Omit<Trainer, 'id' | 'uid'>
-const empty: Draft = { name: '', speciality: '', bio: '', photoUrl: '' }
 
 export default function AdminTrainers() {
   const {
@@ -23,7 +24,9 @@ export default function AdminTrainers() {
     refresh,
     pagination,
   } = usePagedCollection<Trainer>('trainers', 'name', { direction: 'asc' })
-  const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; draft: Draft } | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [promoting, setPromoting] = useState<(AppUser & { id: string }) | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -33,8 +36,7 @@ export default function AdminTrainers() {
     setSaving(true)
     setSaveError(null)
     try {
-      if (editing.id) await trainers.update(editing.id, editing.draft)
-      else await trainers.create(editing.draft)
+      await trainers.update(editing.id, editing.draft)
       setEditing(null)
       refresh()
     } catch (err) {
@@ -56,15 +58,15 @@ export default function AdminTrainers() {
     }
   }
 
-  async function unlink(t: Trainer) {
+  async function demote(t: Trainer) {
     if (!t.uid) return
-    if (!confirm(`Take the trainer role away from ${t.name}'s account? It becomes a regular member again. This profile stays.`)) return
+    if (!confirm(`Demote ${t.name} to a regular member? They lose the trainer area. This profile stays on the Trainers page.`)) return
     setSaveError(null)
     try {
       await api('DELETE', `/admin/users/${t.uid}/trainer`)
       refresh()
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not unlink the account')
+      setSaveError(err instanceof Error ? err.message : 'Could not demote this trainer')
     }
   }
 
@@ -73,10 +75,8 @@ export default function AdminTrainers() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">
-          To give a trainer their own login, make them a member first, then use <span className="text-slate-300">Members → Make trainer</span>.
-        </p>
-        <button className={btnPrimary} onClick={() => setEditing({ id: null, draft: empty })}>
+        <p className="text-sm text-slate-500">Trainers are members who've been given the trainer role.</p>
+        <button className={btnPrimary} onClick={() => setAdding(true)}>
           + Add trainer
         </button>
       </div>
@@ -97,15 +97,15 @@ export default function AdminTrainers() {
                   {t.name}{' '}
                   {t.uid && (
                     <span className="ml-1 rounded-full border border-emerald-500/40 px-2 py-0.5 text-[11px] font-medium text-emerald-400 light:text-emerald-700">
-                      Linked to a member
+                      Has account
                     </span>
                   )}
                 </p>
                 <p className="text-sm text-slate-400">{t.speciality}</p>
               </div>
               {t.uid && (
-                <button className={btnGhost} onClick={() => unlink(t)}>
-                  Unlink
+                <button className={btnGhost} onClick={() => demote(t)}>
+                  Demote to member
                 </button>
               )}
               <button
@@ -123,13 +123,24 @@ export default function AdminTrainers() {
               </button>
             </li>
           ))}
-          {data.length === 0 && <p className="text-slate-500">No trainers yet.</p>}
+          {data.length === 0 && <p className="text-slate-500">No trainers yet. Use “Add trainer” to promote a member.</p>}
         </ul>
       )}
       <Pagination {...pagination} />
 
+      {adding && (
+        <AddTrainerModal
+          onClose={() => setAdding(false)}
+          onPick={(member) => {
+            setAdding(false)
+            setPromoting(member)
+          }}
+        />
+      )}
+      {promoting && <PromoteTrainerModal user={promoting} onClose={() => setPromoting(null)} onDone={refresh} />}
+
       {editing && (
-        <Modal title={editing.id ? 'Edit trainer' : 'Add trainer'} onClose={() => setEditing(null)}>
+        <Modal title="Edit trainer" onClose={() => setEditing(null)}>
           <form onSubmit={save} className="space-y-4">
             <ErrorNote message={saveError} />
             <ImageUpload value={editing.draft.photoUrl} onChange={(photoUrl) => set({ photoUrl })} />
