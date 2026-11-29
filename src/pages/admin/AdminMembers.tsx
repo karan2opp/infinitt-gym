@@ -8,10 +8,11 @@ import { crud } from '../../lib/crud'
 import { db } from '../../lib/firebase'
 import { formatDate, isActive } from '../../lib/format'
 import { btnDanger, btnGhost, card } from '../../lib/styles'
-import type { AppUser, Membership } from '../../types'
+import type { AppUser, Membership, Trainer } from '../../types'
 import { MemberEditModal } from './MemberEditModal'
 
 const memberships = crud<Membership>('memberships')
+const trainers = crud<Trainer>('trainers')
 
 // Firestore's `in` operator accepts at most 30 values per query.
 const IN_LIMIT = 30
@@ -64,14 +65,16 @@ export default function AdminMembers() {
     }
   }
 
-  async function demote(u: AppUser & { id: string }) {
-    if (!confirm(`Demote ${u.name} to a regular member? They lose the trainer area. Their trainer profile stays on the Trainers page.`)) return
+  // Same as Remove on the Trainers tab: the account becomes a plain member again and the trainer profile is deleted.
+  async function removeTrainer(u: AppUser & { id: string }) {
+    if (!confirm(`Remove ${u.name} as a trainer? They become a regular member again. Their profile disappears from the Trainers page, and any classes assigned to them will need another trainer.`)) return
     setActionError(null)
     try {
       await api('DELETE', `/admin/users/${u.id}/trainer`)
+      if (u.trainerId) await trainers.remove(u.trainerId)
       users.refresh()
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Could not change the role')
+      setActionError(err instanceof Error ? err.message : 'Could not remove this trainer')
     }
   }
 
@@ -139,8 +142,8 @@ export default function AdminMembers() {
                       </div>
                     )}
                     {u.role === 'trainer' && (
-                      <button className={`${btnGhost} !px-3 !py-1`} onClick={() => demote(u)}>
-                        Demote to member
+                      <button className={`${btnGhost} !px-3 !py-1`} onClick={() => removeTrainer(u)}>
+                        Remove trainer
                       </button>
                     )}
                   </td>

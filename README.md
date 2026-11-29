@@ -35,8 +35,8 @@ Razorpay (payments, test mode) · Express API server
   one. Their open page switches to the trainer area straight away.
 - **Search trainers:** the Trainers list has a search bar (start of a name or speciality, any capitalisation); the Add
   trainer dialog pages through members and searches them the same way, so nothing loads the whole list
-- **Demote to member:** available on both the Trainers and Members lists. They lose the trainer area; the public
-  trainer profile stays (Trainers → Delete removes it)
+- **Remove trainer:** **Remove** on the Trainers list (or **Remove trainer** on the Members list) deletes the trainer
+  profile and, if it has a member account, turns that account back into a regular member (they lose the trainer area)
 - Admins and trainers run the gym, so they can't buy plans
 
 **Trainers** (`/trainer`)

@@ -56,26 +56,14 @@ export default function AdminTrainers() {
   }
 
   async function remove(t: Trainer) {
-    const warning = t.uid ? ' The linked account goes back to being a regular member.' : ''
-    if (!confirm(`Delete trainer "${t.name}"?${warning}`)) return
+    const account = t.uid ? ' Their account goes back to being a regular member.' : ''
+    if (!confirm(`Remove ${t.name} as a trainer?${account} Their profile disappears from the Trainers page, and any classes assigned to them will need another trainer.`)) return
     try {
       if (t.uid) await api('DELETE', `/admin/users/${t.uid}/trainer`)
       await trainers.remove(t.id)
       reload()
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Delete failed')
-    }
-  }
-
-  async function demote(t: Trainer) {
-    if (!t.uid) return
-    if (!confirm(`Demote ${t.name} to a regular member? They lose the trainer area. This profile stays on the Trainers page.`)) return
-    setSaveError(null)
-    try {
-      await api('DELETE', `/admin/users/${t.uid}/trainer`)
-      reload()
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not demote this trainer')
+      setSaveError(err instanceof Error ? err.message : 'Could not remove this trainer')
     }
   }
 
@@ -120,26 +108,14 @@ export default function AdminTrainers() {
               <div className="min-w-40 flex-1">
                 <p className="font-semibold text-white">
                   {t.name}{' '}
-                  {t.uid ? (
+                  {t.uid && (
                     <span className="ml-1 rounded-full border border-emerald-500/40 px-2 py-0.5 text-[11px] font-medium text-emerald-400 light:text-emerald-700">
                       Has account
-                    </span>
-                  ) : (
-                    <span
-                      className="ml-1 rounded-full border border-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-500"
-                      title="This profile isn't linked to a member account. Use + Add trainer and link a member to it."
-                    >
-                      No account
                     </span>
                   )}
                 </p>
                 <p className="text-sm text-slate-400">{t.speciality}</p>
               </div>
-              {t.uid && (
-                <button className={btnGhost} onClick={() => demote(t)}>
-                  Demote to member
-                </button>
-              )}
               <button
                 className={btnGhost}
                 onClick={() => {
@@ -151,7 +127,7 @@ export default function AdminTrainers() {
                 Edit
               </button>
               <button className={btnDanger} onClick={() => remove(t)}>
-                Delete
+                Remove
               </button>
             </li>
           ))}
