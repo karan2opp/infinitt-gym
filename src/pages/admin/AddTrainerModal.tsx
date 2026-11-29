@@ -1,38 +1,43 @@
 import { Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Modal } from '../../components/Modal'
+import { Pagination } from '../../components/Pagination'
 import { ErrorNote, Spinner } from '../../components/Spinner'
-import { useCollection } from '../../hooks/useCollection'
+import { useMemberSearch, type Member } from '../../hooks/useMemberSearch'
+import { usePagedCollection } from '../../hooks/usePagedCollection'
 import { btnPrimary, input } from '../../lib/styles'
-import type { AppUser } from '../../types'
 
-type Member = AppUser & { id: string }
-
-const MAX_RESULTS = 8
+const PAGE_SIZES = [5, 10, 25]
 
 type Props = { onClose: () => void; onPick: (member: Member) => void }
 
-/** Step 1 of "Add trainer": find an existing member by name or email, then assign them the trainer role. */
+/**
+ * Step 1 of "Add trainer": find an existing member, then assign them the trainer role.
+ * Neither mode loads everyone. Browsing reads one page of members at a time (cursor pagination, name order);
+ * typing a name or email runs a query for just the matches (see useMemberSearch).
+ */
 export function AddTrainerModal({ onClose, onPick }: Props) {
-  // Only plain members can be promoted; admins and people who are already trainers are not listed.
-  const members = useCollection<Member>('users', 'role', 'member')
   const [search, setSearch] = useState('')
+  const found = useMemberSearch(search)
 
-  const matches = useMemo(() => {
-    const terms = search.toLowerCase().split(/\s+/).filter(Boolean)
-    return [...members.data]
-      .filter((m) => terms.every((t) => m.name.toLowerCase().includes(t) || m.email.toLowerCase().includes(t)))
-      .sort((a, b) => a.name.localeCompare(b.name))
-  }, [members.data, search])
+  // Only plain members can be promoted; admins and people who are already trainers are never listed.
+  // A null filter value switches the browse query off while a search is running.
+  const browse = usePagedCollection<Member>('users', 'name', {
+    direction: 'asc',
+    pageSizes: PAGE_SIZES,
+    filter: { field: 'role', value: found.searching ? null : 'member' },
+  })
 
-  const shown = matches.slice(0, MAX_RESULTS)
+  const rows = found.searching ? found.rows : browse.rows
+  const loading = found.searching ? found.loading : browse.loading && browse.rows.length === 0
+  const error = found.searching ? found.error : browse.error
 
   return (
     <Modal title="Add trainer" onClose={onClose}>
       <div className="space-y-4">
         <p className="text-sm text-slate-400">
-          Trainers are members with extra access. Find the person by name or email and assign the trainer role. They
-          must have signed up first.
+          Trainers are members with extra access. Find the person and assign the trainer role. They must have signed up
+          first.
         </p>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -41,23 +46,27 @@ export function AddTrainerModal({ onClose, onPick }: Props) {
             type="search"
             autoFocus
             autoComplete="off"
-            placeholder="Search members by name or email"
+            placeholder="Search by the start of a name or email"
             aria-label="Search members"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
-        <ErrorNote message={members.error} />
-        {members.loading ? (
+        <ErrorNote message={error} />
+        {loading ? (
           <Spinner />
-        ) : shown.length === 0 ? (
+        ) : rows.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500">
-            {search ? `No member matches "${search}".` : 'No members to promote yet.'}
+            {found.searching ? `No member's name or email starts with "${search.trim()}".` : 'No members to promote yet.'}
           </p>
         ) : (
-          <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800">
-            {shown.map((m) => (
+          <ul
+            className={`divide-y divide-slate-800 rounded-xl border border-slate-800 transition-opacity ${
+              !found.searching && browse.loading ? 'opacity-60' : ''
+            }`}
+          >
+            {rows.map((m) => (
               <li key={m.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-semibold text-slate-300">
                   {m.name.charAt(0).toUpperCase()}
@@ -73,10 +82,11 @@ export function AddTrainerModal({ onClose, onPick }: Props) {
             ))}
           </ul>
         )}
-        {matches.length > shown.length && (
-          <p className="text-center text-xs text-slate-500">
-            Showing {shown.length} of {matches.length}. Keep typing to narrow it down.
-          </p>
+
+        {found.searching ? (
+          found.capped && <p className="text-center text-xs text-slate-500">Showing the first matches. Type more to narrow it down.</p>
+        ) : (
+          <Pagination {...browse.pagination} />
         )}
       </div>
     </Modal>
