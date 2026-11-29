@@ -13,7 +13,7 @@ services:
       - key: FIREBASE_PROJECT_ID
         value: mero-demo
       - key: ALLOWED_ORIGIN
-        value: https://mero-demo.web.app
+        value: https://infinitygym-1.web.app
       - key: IMAGEKIT_PRIVATE_KEY
         sync: false
       - key: RAZORPAY_KEY_ID
