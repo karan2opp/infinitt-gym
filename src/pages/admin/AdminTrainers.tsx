@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { Mail, Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ImageUpload } from '../../components/ImageUpload'
 import { Field, Modal } from '../../components/Modal'
@@ -6,6 +6,7 @@ import { ErrorNote, Spinner } from '../../components/Spinner'
 import { Pagination } from '../../components/Pagination'
 import { usePagedCollection } from '../../hooks/usePagedCollection'
 import { usePrefixSearch } from '../../hooks/usePrefixSearch'
+import { useUserEmails } from '../../hooks/useUserEmails'
 import { api } from '../../lib/api'
 import { crud } from '../../lib/crud'
 import { resized } from '../../lib/imagekit'
@@ -13,6 +14,7 @@ import { btnDanger, btnGhost, btnPrimary, card, input } from '../../lib/styles'
 import type { AppUser, Trainer } from '../../types'
 import { AddTrainerModal } from './AddTrainerModal'
 import { PromoteTrainerModal } from './PromoteTrainerModal'
+import { TrainerLoginModal } from './TrainerLoginModal'
 
 const trainers = crud<Trainer>('trainers')
 // `uid` (the linked member account) is managed by the API server, never edited in this form
@@ -29,13 +31,16 @@ export default function AdminTrainers() {
   const [search, setSearch] = useState('')
   // while the box has text, the list shows matches (name or speciality) instead of the paged list
   const found = usePrefixSearch<Trainer>('trainers', search, ['name', 'speciality'])
+  const [emailsReload, setEmailsReload] = useState(0)
   const reload = () => {
     refresh()
     found.refresh()
+    setEmailsReload((r) => r + 1)
   }
   const [editing, setEditing] = useState<{ id: string; draft: Draft } | null>(null)
   const [adding, setAdding] = useState(false)
   const [promoting, setPromoting] = useState<(AppUser & { id: string }) | null>(null)
+  const [loginFor, setLoginFor] = useState<Trainer | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -70,7 +75,9 @@ export default function AdminTrainers() {
   const rows = found.searching ? found.rows : data
   const showSpinner = found.searching ? found.loading : loading && data.length === 0
   const busy = found.searching ? found.loading : loading
-  const listError = found.searching ? found.error : error
+  // login emails live on users/{uid}, not on the public trainer profile, so look them up for the rows on screen
+  const accounts = useUserEmails(rows.flatMap((t) => (t.uid ? [t.uid] : [])), emailsReload)
+  const listError = (found.searching ? found.error : error) ?? accounts.error
 
   const set = (patch: Partial<Draft>) => setEditing((s) => s && { ...s, draft: { ...s.draft, ...patch } })
 
@@ -115,7 +122,22 @@ export default function AdminTrainers() {
                   )}
                 </p>
                 <p className="text-sm text-slate-400">{t.speciality}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                  {t.uid ? (
+                    <span className="truncate text-slate-300">
+                      {accounts.emails.get(t.uid) ?? (accounts.loading ? '…' : 'email not found')}
+                    </span>
+                  ) : (
+                    <span className="text-slate-500">No login yet</span>
+                  )}
+                </p>
               </div>
+              {!t.uid && (
+                <button className={btnGhost} onClick={() => setLoginFor(t)}>
+                  Create login
+                </button>
+              )}
               <button
                 className={btnGhost}
                 onClick={() => {
@@ -153,6 +175,7 @@ export default function AdminTrainers() {
           }}
         />
       )}
+      {loginFor && <TrainerLoginModal trainer={loginFor} onClose={() => setLoginFor(null)} onCreated={reload} />}
       {promoting && <PromoteTrainerModal user={promoting} onClose={() => setPromoting(null)} onDone={reload} />}
 
       {editing && (
